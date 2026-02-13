@@ -31,12 +31,12 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
                             廣告方案組合估算器
                         </h1>
-                        <p class="text-slate-500 text-sm">基於 2026 活動真實數據 + 自訂/CSV數據推估</p>
+                        <p class="text-slate-500 text-sm">基於 2026 活動真實數據推估</p>
                     </div>
                 </div>
 
                 <!-- 全局設定 -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                     <div class="space-y-2">
                         <label class="text-sm font-semibold text-slate-600 flex items-center gap-1">
                             <!-- Dollar Sign -->
@@ -52,6 +52,15 @@
                             投放走期 (天)
                         </label>
                         <input type="number" v-model.number="duration" class="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-lg bg-white transition">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-semibold text-slate-600 flex items-center gap-1">
+                            <!-- Layers/Images -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                            輪播素材數 (組)
+                        </label>
+                        <input type="number" v-model.number="creativeCount" min="1" class="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-lg bg-white transition">
+                        <p class="text-[10px] text-slate-400">假設全時段輪播</p>
                     </div>
                 </div>
 
@@ -148,7 +157,7 @@
                                 :class="item.device === 'PC' ? 'bg-blue-100 text-blue-600' : (item.device === 'Mobile' ? 'bg-green-100 text-green-600' : 'bg-purple-100 text-purple-600')">
                                 <svg v-if="item.device === 'PC'" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
                                 <svg v-else-if="item.device === 'Mobile'" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
-                                <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
                             </div>
                             
                             <div>
@@ -196,6 +205,22 @@
                             <div class="text-2xl font-bold font-mono">{{ formatNumber(stats.totalClicks) }}</div>
                         </div>
                     </div>
+                    
+                    <!-- 新增：單一素材成效分析 -->
+                    <div class="mt-4 pt-4 border-t border-white/20 relative z-10">
+                         <div class="flex items-center justify-between mb-1">
+                             <span class="text-xs text-indigo-100 flex items-center gap-1">
+                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                 預估單一素材平均曝光
+                             </span>
+                             <span class="text-xs bg-indigo-500/50 px-2 py-0.5 rounded-full text-indigo-50">{{ creativeCount }} 組素材輪播</span>
+                         </div>
+                         <div class="text-xl font-bold font-mono text-yellow-300">
+                             ~{{ formatNumber(stats.avgImpsPerCreative) }} 
+                             <span class="text-xs text-indigo-100 font-sans font-normal">次/組</span>
+                         </div>
+                         <p class="text-[10px] text-indigo-200 mt-1 opacity-80">*註：假設所有素材採全時段平均輪播 (100% Share of Voice)</p>
+                    </div>
                 </div>
 
                 <div class="p-6 space-y-6">
@@ -233,6 +258,11 @@
                             </p>
                             <p v-else>
                                 💡 建議增加版位數量或延長走期，以提升整體的數據吸引力。
+                            </p>
+                            
+                            <!-- 新增：素材量建議 -->
+                            <p v-if="creativeCount > 3 && stats.avgImpsPerCreative < 50000" class="mt-2 pt-2 border-t border-amber-200/50 text-amber-900 font-semibold">
+                                ⚠️ 注意：輪播素材過多可能導致單一素材曝光不足（&lt;5萬），建議減少素材數量或延長走期以累積足夠數據。
                             </p>
                         </div>
                     </div>
@@ -278,6 +308,7 @@
             const selectedIds = ref(['pc_stock']);
             const budget = ref(350000);
             const duration = ref(10);
+            const creativeCount = ref(1); // 新增：素材數量，預設1
             const copied = ref(false);
             const isFormOpen = ref(false);
             const uploadMode = ref(false);
@@ -431,6 +462,11 @@
 
                 const totalImps = totalDailyImps * duration.value;
                 const totalClicks = Math.floor(totalDailyClicks * duration.value);
+                
+                // 新增：計算單一素材平均曝光
+                // 如果用戶輸入 0 或負數，強制設為 1 避免錯誤
+                const safeCreativeCount = creativeCount.value > 0 ? creativeCount.value : 1;
+                const avgImpsPerCreative = Math.floor(totalImps / safeCreativeCount);
 
                 // 防止除以零
                 const cpm = totalImps > 0 ? Math.round((budget.value / totalImps) * 1000) : 0;
@@ -441,7 +477,8 @@
                     totalClicks,
                     cpm,
                     cpc,
-                    selectedNames
+                    selectedNames,
+                    avgImpsPerCreative
                 };
             });
 
@@ -451,7 +488,7 @@
             // 生成提案
             const generateProposal = () => {
                 const text = `
-【專屬曝光方案】
+【2026 活動檔期 - 專屬曝光方案】
 
 🎯 方案亮點：
 本方案結合活動期間流量紅利與自訂版位配置，預計為您的品牌帶來海量曝光與精準點擊。
@@ -459,12 +496,14 @@
 📦 組合內容：
 • 總預算：NT$${formatNumber(budget.value)}
 • 走期：${duration.value} 天
+• 預計上刊素材數：${creativeCount.value} 組
 • 鎖定版位：
 ${stats.value.selectedNames.map(n => `  - ${n}`).join('\n')}
 
-📊 預估成效 (基於數據推估)：
-• 總曝光數 (Impressions)：約 ${formatNumber(stats.value.totalImps)} 次
-• 預估點擊 (Clicks)：約 ${formatNumber(stats.value.totalClicks)} 次
+📊 預估成效 (基於歷史數據推估)：
+• 總曝光數 (Total Impressions)：約 ${formatNumber(stats.value.totalImps)} 次
+• 單一素材平均曝光 (Avg/Creative)：約 ${formatNumber(stats.value.avgImpsPerCreative)} 次
+• 預估點擊 (Total Clicks)：約 ${formatNumber(stats.value.totalClicks)} 次
 • 預估 CPM：$${stats.value.cpm} 
 • 預估 CPC：$${stats.value.cpc}
 
@@ -481,6 +520,7 @@ ${stats.value.selectedNames.map(n => `  - ${n}`).join('\n')}
                 selectedIds,
                 budget,
                 duration,
+                creativeCount,
                 copied,
                 stats,
                 togglePlacement,
