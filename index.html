@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>廣告方案組合估算器 (Vue.js Edition)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue.js 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body class="bg-gray-50 text-slate-800">
+
+<div id="app" class="min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側：控制面板與清單 -->
+        <div class="lg:col-span-7 space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+                <!-- 標題 -->
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold flex items-center gap-2 mb-1 text-indigo-700">
+                            <!-- Calculator Icon -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+                            廣告方案組合估算器
+                        </h1>
+                        <p class="text-slate-500 text-sm">基於 2026 活動真實數據 + 自訂/CSV數據推估</p>
+                    </div>
+                </div>
+
+                <!-- 全局設定 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div class="space-y-2">
+                        <label class="text-sm font-semibold text-slate-600 flex items-center gap-1">
+                            <!-- Dollar Sign -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            方案總預算 (NT$)
+                        </label>
+                        <input type="number" v-model.number="budget" class="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-lg bg-white transition">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-semibold text-slate-600 flex items-center gap-1">
+                            <!-- Calendar -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                            投放走期 (天)
+                        </label>
+                        <input type="number" v-model.number="duration" class="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-lg bg-white transition">
+                    </div>
+                </div>
+
+                <!-- 自訂數據/上傳區塊 -->
+                <div class="mb-4">
+                    <button @click="isFormOpen = !isFormOpen" class="text-sm font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition">
+                        <span v-if="!isFormOpen">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mb-0.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            新增 / 匯入版位數據
+                        </span>
+                        <span v-else>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mb-0.5"><path d="M5 12h14"/></svg>
+                            收起面板
+                        </span>
+                    </button>
+                    
+                    <!-- 新增表單區塊 -->
+                    <transition name="fade">
+                        <div v-if="isFormOpen" class="mt-3 p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                            
+                            <!-- Tab 切換 -->
+                            <div class="flex gap-4 border-b border-indigo-200 mb-4 pb-2">
+                                <button @click="uploadMode = false" :class="!uploadMode ? 'text-indigo-700 font-bold border-b-2 border-indigo-600' : 'text-slate-500'" class="pb-1 text-sm transition">手動輸入</button>
+                                <button @click="uploadMode = true" :class="uploadMode ? 'text-indigo-700 font-bold border-b-2 border-indigo-600' : 'text-slate-500'" class="pb-1 text-sm transition">CSV 批次上傳</button>
+                            </div>
+
+                            <!-- 手動輸入模式 -->
+                            <div v-if="!uploadMode">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                                    <input v-model="newPlacement.name" placeholder="版位名稱 (例: LINE推播)" class="p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500">
+                                    <input v-model="newPlacement.code" placeholder="代號 (例: LINE_01)" class="p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500">
+                                    <select v-model="newPlacement.device" class="p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500">
+                                        <option value="PC">PC (電腦)</option>
+                                        <option value="Mobile">Mobile (手機)</option>
+                                        <option value="Other">Other (其他)</option>
+                                    </select>
+                                    <input v-model.number="newPlacement.dailyImps" type="number" placeholder="日均曝光 (例: 50000)" class="p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500">
+                                    <input v-model.number="newPlacement.ctr" type="number" step="0.01" placeholder="預估 CTR % (例: 0.05)" class="p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500">
+                                    <input v-model="newPlacement.desc" placeholder="說明備註" class="p-2 border rounded text-sm md:col-span-2 focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                                <button @click="addCustomPlacement" :disabled="!isValidNewPlacement" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+                                    加入單筆
+                                </button>
+                            </div>
+
+                            <!-- CSV 上傳模式 -->
+                            <div v-else>
+                                <div class="border-2 border-dashed border-indigo-200 rounded-lg p-6 text-center bg-white hover:bg-indigo-50 transition cursor-pointer relative">
+                                    <input type="file" accept=".csv" @change="handleFileUpload" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                    <div class="pointer-events-none">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-indigo-400 mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                                        <p class="text-sm text-indigo-800 font-medium">點擊或拖曳 CSV 檔案至此</p>
+                                        <p class="text-xs text-slate-500 mt-1">格式：名稱,代號,裝置(PC/Mobile),日曝光,CTR,說明</p>
+                                    </div>
+                                </div>
+                                <div v-if="uploadStatus" class="mt-2 text-xs" :class="uploadStatus.type === 'error' ? 'text-red-500' : 'text-green-600'">
+                                    {{ uploadStatus.msg }}
+                                </div>
+                                <div class="mt-3 text-xs text-slate-400">
+                                    範例：<br>
+                                    <code>首頁大看板,HOME_TOP,PC,50000,0.05,測試數據</code>
+                                </div>
+                            </div>
+
+                        </div>
+                    </transition>
+                </div>
+
+                <!-- 版位清單 -->
+                <div class="space-y-3">
+                    <h3 class="font-semibold text-slate-700 mb-2 flex items-center justify-between">
+                        <span>選擇投放版位：</span>
+                        <div class="flex items-center gap-2">
+                             <button v-if="hasCustomPlacements" @click="clearCustomPlacements" class="text-xs text-red-400 hover:text-red-600 underline">清除自訂項目</button>
+                            <span class="text-xs font-normal text-slate-500 bg-slate-100 px-2 py-1 rounded-full">已選 {{ selectedIds.length }} 個</span>
+                        </div>
+                    </h3>
+                    
+                    <div 
+                        v-for="item in placements" 
+                        :key="item.id"
+                        @click="togglePlacement(item.id)"
+                        class="cursor-pointer border rounded-xl p-4 transition-all duration-200 flex items-center justify-between group relative overflow-hidden"
+                        :class="selectedIds.includes(item.id) ? 'border-indigo-500 bg-indigo-50/50 shadow-md ring-1 ring-indigo-500' : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'"
+                    >
+                        <!-- 刪除自訂版位按鈕 -->
+                        <button v-if="item.isCustom" @click.stop="removePlacement(item.id)" class="absolute top-2 right-2 text-slate-400 hover:text-red-500 p-1 rounded-full hover:bg-red-50 transition z-10">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+
+                        <div class="flex items-center gap-4">
+                            <!-- Icon -->
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                                :class="item.device === 'PC' ? 'bg-blue-100 text-blue-600' : (item.device === 'Mobile' ? 'bg-green-100 text-green-600' : 'bg-purple-100 text-purple-600')">
+                                <svg v-if="item.device === 'PC'" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                                <svg v-else-if="item.device === 'Mobile'" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                                <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            </div>
+                            
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-slate-800">{{ item.name }}</span>
+                                    <span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-mono border border-slate-200">{{ item.code }}</span>
+                                    <span v-if="item.isCustom" class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-600 font-bold">自訂</span>
+                                </div>
+                                <div class="text-sm text-slate-500 mt-1">{{ item.desc }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-right shrink-0 ml-4">
+                            <div class="font-mono font-semibold text-slate-700 whitespace-nowrap">
+                                {{ formatNumber(item.dailyImps) }} <span class="text-xs text-slate-400 font-sans">曝光/日</span>
+                            </div>
+                            <div class="text-xs text-slate-500 mt-1 flex items-center justify-end gap-1">
+                                CTR: <span class="font-bold" :class="item.ctr >= 0.05 ? 'text-green-600' : 'text-slate-600'">{{ item.ctr }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：結果儀表板 -->
+        <div class="lg:col-span-5 space-y-6">
+            <div class="bg-white rounded-2xl shadow-lg border border-indigo-100 overflow-hidden sticky top-6">
+                <!-- Header Result -->
+                <div class="bg-indigo-600 p-6 text-white relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                    </div>
+                    <h2 class="text-xl font-bold flex items-center gap-2 relative z-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                        預估成效總覽
+                    </h2>
+                    <div class="mt-4 grid grid-cols-2 gap-4 relative z-10">
+                        <div class="bg-white/10 rounded-lg p-3 backdrop-blur-sm border border-white/10">
+                            <div class="text-indigo-100 text-xs mb-1">預估總曝光 (Imps)</div>
+                            <div class="text-2xl font-bold font-mono">{{ formatNumber(stats.totalImps) }}</div>
+                        </div>
+                        <div class="bg-white/10 rounded-lg p-3 backdrop-blur-sm border border-white/10">
+                            <div class="text-indigo-100 text-xs mb-1">預估總點擊 (Clicks)</div>
+                            <div class="text-2xl font-bold font-mono">{{ formatNumber(stats.totalClicks) }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <!-- 成本效益分析 -->
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">成本效益分析 (Cost Efficiency)</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="p-4 rounded-xl border transition-colors duration-300" 
+                                :class="stats.cpm < 100 && stats.cpm > 0 ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'">
+                                <div class="text-sm text-slate-500 mb-1">預估 CPM</div>
+                                <div class="text-xl font-bold text-slate-800">${{ stats.cpm }}</div>
+                                <div class="text-xs text-slate-400 mt-1">每千次曝光成本</div>
+                            </div>
+                            <div class="p-4 rounded-xl border bg-slate-50 border-slate-200">
+                                <div class="text-sm text-slate-500 mb-1">預估 CPC</div>
+                                <div class="text-xl font-bold text-slate-800">${{ stats.cpc }}</div>
+                                <div class="text-xs text-slate-400 mt-1">每次點擊成本</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 智能建議 -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800 flex items-start gap-3">
+                        <svg class="shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        <div>
+                            <div class="font-bold mb-1">銷售小撇步：</div>
+                            <p v-if="stats.totalImps > 3000000">
+                                🚀 此組合曝光量極大 (>300萬)，適合強調「品牌霸屏」與「全站覆蓋」的價值，CP 值極高。
+                            </p>
+                            <p v-else-if="stats.totalClicks > 1000">
+                                🎯 此組合點擊轉換預估優秀，適合強調「實質名單獲取」與「高互動率」，特別是手機版位。
+                            </p>
+                            <p v-else-if="selectedIds.length === 0">
+                                👈 請先從左側選擇至少一個版位來開始估算。
+                            </p>
+                            <p v-else>
+                                💡 建議增加版位數量或延長走期，以提升整體的數據吸引力。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 複製按鈕 -->
+                    <button 
+                        @click="generateProposal"
+                        class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md"
+                    >
+                        <span v-if="copied" class="flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            已複製提案文案！
+                        </span>
+                        <span v-else class="flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                            複製銷售提案 (Copy Proposal)
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, computed, reactive } = Vue;
+
+    // 預設數據
+    const DEFAULT_PLACEMENTS = [
+      { id: 'pc_stock', name: '台股頁 (頂部大看板)', code: 'D970x250_台股', device: 'PC', dailyImps: 447385, ctr: 0.04, desc: '全站流量霸主，曝光爆發力最強' },
+      { id: 'mo_intl', name: '國際頁 (手機置底)', code: 'M300x100_國際', device: 'Mobile', dailyImps: 373066, ctr: 0.06, desc: '活動期間點擊冠軍，手機族群活躍' },
+      { id: 'pc_intl', name: '國際頁 (頂部大看板)', code: 'D970x250_國際', device: 'PC', dailyImps: 243029, ctr: 0.05, desc: '高含金量受眾，電腦版流量次高' },
+      { id: 'mo_option', name: '期權頁 (手機置底)', code: 'M300x100_期權', device: 'Mobile', dailyImps: 232517, ctr: 0.05, desc: '成長幅度最高 (8倍)，精準期權受眾' },
+      { id: 'pc_option', name: '期權頁 (頂部大看板)', code: 'D970x250_期權', device: 'PC', dailyImps: 90031, ctr: 0.04, desc: '精準鎖定選擇權交易者' },
+      { id: 'mo_stock', name: '台股頁 (手機置底)', code: 'M300x100_台股', device: 'Mobile', dailyImps: 300000, ctr: 0.05, desc: '台股手機版流量補充' },
+      { id: 'pc_home', name: '首頁 (頂部大看板)', code: 'D970x250_首頁', device: 'PC', dailyImps: 15611, ctr: 0.03, desc: '品牌形象展示，流量基數較小' }
+    ];
+
+    createApp({
+        setup() {
+            // 狀態
+            const placements = ref([...DEFAULT_PLACEMENTS]);
+            const selectedIds = ref(['pc_stock']);
+            const budget = ref(350000);
+            const duration = ref(10);
+            const copied = ref(false);
+            const isFormOpen = ref(false);
+            const uploadMode = ref(false);
+            const uploadStatus = ref(null);
+
+            // 新增版位表單數據
+            const newPlacement = reactive({
+                name: '',
+                code: '',
+                device: 'PC',
+                dailyImps: null,
+                ctr: null,
+                desc: ''
+            });
+
+            // 切換選取
+            const togglePlacement = (id) => {
+                const index = selectedIds.value.indexOf(id);
+                if (index > -1) {
+                    selectedIds.value.splice(index, 1);
+                } else {
+                    selectedIds.value.push(id);
+                }
+            };
+
+            // 移除自訂版位
+            const removePlacement = (id) => {
+                placements.value = placements.value.filter(p => p.id !== id);
+                selectedIds.value = selectedIds.value.filter(sid => sid !== id);
+            };
+
+            // 清除所有自訂項目
+            const clearCustomPlacements = () => {
+                const customIds = placements.value.filter(p => p.isCustom).map(p => p.id);
+                placements.value = placements.value.filter(p => !p.isCustom);
+                selectedIds.value = selectedIds.value.filter(id => !customIds.includes(id));
+            };
+
+            const hasCustomPlacements = computed(() => placements.value.some(p => p.isCustom));
+
+            // 驗證表單
+            const isValidNewPlacement = computed(() => {
+                return newPlacement.name && 
+                       newPlacement.dailyImps > 0 && 
+                       newPlacement.ctr !== null;
+            });
+
+            // 新增單筆版位功能
+            const addCustomPlacement = () => {
+                if (!isValidNewPlacement.value) return;
+                
+                const id = `custom_${Date.now()}`;
+                placements.value.unshift({
+                    id,
+                    name: newPlacement.name,
+                    code: newPlacement.code || 'Custom_Code',
+                    device: newPlacement.device,
+                    dailyImps: newPlacement.dailyImps,
+                    ctr: newPlacement.ctr,
+                    desc: newPlacement.desc || '自訂數據',
+                    isCustom: true // 標記為自訂
+                });
+
+                selectedIds.value.push(id);
+
+                Object.assign(newPlacement, {
+                    name: '', code: '', device: 'PC', dailyImps: null, ctr: null, desc: ''
+                });
+                // 保持面板開啟以便繼續輸入，或可選擇關閉
+            };
+
+            // 處理 CSV 上傳
+            const handleFileUpload = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const content = e.target.result;
+                    parseCSV(content);
+                };
+                reader.readAsText(file);
+                // 重置 input 以便重複上傳
+                event.target.value = '';
+            };
+
+            const parseCSV = (content) => {
+                try {
+                    const lines = content.split(/\r\n|\n/);
+                    let successCount = 0;
+                    
+                    lines.forEach((line, index) => {
+                        // 跳過空行
+                        if (!line.trim()) return;
+                        // 簡單判斷：若第一行包含 "Name" 或 "名稱"，視為標題跳過
+                        if (index === 0 && (line.includes('Name') || line.includes('名稱'))) return;
+
+                        // 格式：名稱,代號,裝置,曝光,CTR,說明
+                        const cols = line.split(',');
+                        if (cols.length < 4) return; // 至少要有 Name, Code, Device, Imps
+
+                        const name = cols[0].trim();
+                        const code = cols[1] ? cols[1].trim() : 'CSV_Import';
+                        // 簡單正規化裝置
+                        let deviceRaw = cols[2] ? cols[2].trim().toLowerCase() : 'other';
+                        let device = 'Other';
+                        if (deviceRaw.includes('pc') || deviceRaw.includes('電腦')) device = 'PC';
+                        if (deviceRaw.includes('mo') || deviceRaw.includes('手機')) device = 'Mobile';
+
+                        const dailyImps = parseInt(cols[3].replace(/,/g, ''));
+                        const ctr = parseFloat(cols[4]);
+                        const desc = cols[5] ? cols[5].trim() : 'CSV 匯入';
+
+                        if (name && !isNaN(dailyImps) && !isNaN(ctr)) {
+                            const id = `csv_${Date.now()}_${index}`;
+                            placements.value.unshift({
+                                id, name, code, device, dailyImps, ctr, desc, isCustom: true
+                            });
+                            selectedIds.value.push(id);
+                            successCount++;
+                        }
+                    });
+
+                    if (successCount > 0) {
+                        uploadStatus.value = { type: 'success', msg: `成功匯入 ${successCount} 筆資料！` };
+                        setTimeout(() => uploadStatus.value = null, 3000);
+                    } else {
+                        uploadStatus.value = { type: 'error', msg: '匯入失敗：沒有找到有效格式的資料。' };
+                    }
+
+                } catch (err) {
+                    console.error(err);
+                    uploadStatus.value = { type: 'error', msg: '檔案讀取錯誤，請檢查格式。' };
+                }
+            };
+
+            // 核心計算邏輯
+            const stats = computed(() => {
+                let totalDailyImps = 0;
+                let totalDailyClicks = 0;
+                let selectedNames = [];
+
+                selectedIds.value.forEach(id => {
+                    const p = placements.value.find(item => item.id === id);
+                    if (p) {
+                        totalDailyImps += p.dailyImps;
+                        totalDailyClicks += (p.dailyImps * (p.ctr / 100));
+                        selectedNames.push(p.name);
+                    }
+                });
+
+                const totalImps = totalDailyImps * duration.value;
+                const totalClicks = Math.floor(totalDailyClicks * duration.value);
+
+                // 防止除以零
+                const cpm = totalImps > 0 ? Math.round((budget.value / totalImps) * 1000) : 0;
+                const cpc = totalClicks > 0 ? Math.round(budget.value / totalClicks) : 0;
+
+                return {
+                    totalImps,
+                    totalClicks,
+                    cpm,
+                    cpc,
+                    selectedNames
+                };
+            });
+
+            // 數字格式化
+            const formatNumber = (num) => new Intl.NumberFormat('zh-TW').format(num);
+
+            // 生成提案
+            const generateProposal = () => {
+                const text = `
+【專屬曝光方案】
+
+🎯 方案亮點：
+本方案結合活動期間流量紅利與自訂版位配置，預計為您的品牌帶來海量曝光與精準點擊。
+
+📦 組合內容：
+• 總預算：NT$${formatNumber(budget.value)}
+• 走期：${duration.value} 天
+• 鎖定版位：
+${stats.value.selectedNames.map(n => `  - ${n}`).join('\n')}
+
+📊 預估成效 (基於數據推估)：
+• 總曝光數 (Impressions)：約 ${formatNumber(stats.value.totalImps)} 次
+• 預估點擊 (Clicks)：約 ${formatNumber(stats.value.totalClicks)} 次
+• 預估 CPM：$${stats.value.cpm} 
+• 預估 CPC：$${stats.value.cpc}
+
+💰 方案總價：NT$${formatNumber(budget.value)} (未稅)
+                `.trim();
+
+                navigator.clipboard.writeText(text);
+                copied.value = true;
+                setTimeout(() => copied.value = false, 2000);
+            };
+
+            return {
+                placements,
+                selectedIds,
+                budget,
+                duration,
+                copied,
+                stats,
+                togglePlacement,
+                formatNumber,
+                generateProposal,
+                isFormOpen,
+                newPlacement,
+                addCustomPlacement,
+                isValidNewPlacement,
+                removePlacement,
+                uploadMode,
+                handleFileUpload,
+                uploadStatus,
+                clearCustomPlacements,
+                hasCustomPlacements
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
